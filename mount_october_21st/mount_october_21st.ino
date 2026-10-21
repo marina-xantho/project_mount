@@ -18,6 +18,7 @@ const int HOME_SPEED  = 120;
 // CONTROLS
 // ============================================================
 const int CARE_PIN = 4;
+const int ACCESS_PIN = 22;        // accessible user switch; NORMAL mode only
 
 const int BUTTON1 = 8;          // setting mode: forward
 const int BUTTON2 = 9;          // setting mode: reverse
@@ -156,6 +157,23 @@ bool caregiverPressed() {
 
     if (digitalRead(CARE_PIN) == LOW) {
       while (digitalRead(CARE_PIN) == LOW) {
+        // wait for release
+      }
+
+      delay(25);
+      return true;
+    }
+  }
+
+  return false;
+}
+
+bool accessiblePressed() {
+  if (digitalRead(ACCESS_PIN) == LOW) {
+    delay(25);
+
+    if (digitalRead(ACCESS_PIN) == LOW) {
+      while (digitalRead(ACCESS_PIN) == LOW) {
         // wait for release
       }
 
@@ -779,11 +797,11 @@ void printNormalInstructions() {
     Serial.println();
 
     Serial.println(
-      "D4 click #1 -> saved position"
+      "D4 caregiver OR D22 accessible click #1 -> saved position"
     );
 
     Serial.println(
-      "D4 click #2 -> encoder zero"
+      "D4 caregiver OR D22 accessible click #2 -> encoder zero"
     );
   }
   else {
@@ -851,6 +869,11 @@ void setup() {
   // Buttons
   pinMode(
     CARE_PIN,
+    INPUT_PULLUP
+  );
+
+  pinMode(
+    ACCESS_PIN,
     INPUT_PULLUP
   );
 
@@ -1047,6 +1070,7 @@ void loop() {
 
   // ==========================================================
   // SETTING MODE
+  // D22 accessible switch is intentionally ignored in this mode.
   // ==========================================================
   if (programmingMode()) {
     printSettingInstructions();
@@ -1214,9 +1238,12 @@ void loop() {
   }
 
   // ==========================================================
-  // NORMAL CAREGIVER OPERATION
+  // NORMAL CAREGIVER / ACCESSIBLE SWITCH OPERATION
   // ==========================================================
-  if (caregiverPressed()) {
+  if (
+    caregiverPressed() ||
+    accessiblePressed()
+  ) {
     if (!positionSaved) {
       Serial.println();
       Serial.println(
@@ -1234,7 +1261,7 @@ void loop() {
     if (nextMoveToSaved) {
       Serial.println();
       Serial.println(
-        "CAREGIVER PRESSED"
+        "CAREGIVER / ACCESSIBLE SWITCH PRESSED"
       );
 
       // Mirror the saved travel direction based on wheelchair side.
@@ -1272,7 +1299,7 @@ void loop() {
     else {
       Serial.println();
       Serial.println(
-        "CAREGIVER PRESSED"
+        "CAREGIVER / ACCESSIBLE SWITCH PRESSED"
       );
 
       Serial.println(
